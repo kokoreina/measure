@@ -1,0 +1,5 @@
+testCaseCode,title,moduleName,priority,status
+TC-001,Đăng nhập bằng tài khoản hợp lệ,Xác thực,HIGH,ACTIVE
+TC-002,Đăng nhập bằng mật khẩu sai,Xác thực,HIGH,ACTIVE
+TC-003,Tìm sản phẩm theo từ khóa,Sản phẩm,MEDIUM,ACTIVE
+TC-004,Thanh toán bằng phương thức hợp lệ,Thanh toán,HIGH,ACTIVE

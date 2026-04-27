@@ -1,0 +1,5 @@
+moduleName,statementCoverage,branchCoverage,functionCoverage,lineCoverage
+Xác thực,75,65,70,72
+Sản phẩm,80,70,78,79
+Thanh toán,55,45,50,52
+Cổng thanh toán,50,40,45,48

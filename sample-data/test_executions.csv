@@ -1,0 +1,5 @@
+testCaseCode,executionDate,result,executedBy,moduleName
+TC-001,2026-04-01,PASSED,Kiểm thử viên A,Xác thực
+TC-002,2026-04-01,FAILED,Kiểm thử viên A,Xác thực
+TC-003,2026-04-02,PASSED,Kiểm thử viên B,Sản phẩm
+TC-004,2026-04-02,FAILED,Kiểm thử viên C,Thanh toán

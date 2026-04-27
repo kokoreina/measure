@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum TestExecutionResult {
+  PASSED
+  FAILED
+}
+
+enum UploadDataType {
+  REQUIREMENTS
+  TEST_CASES
+  TEST_EXECUTIONS
+  BUGS
+  CODE_COVERAGE
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  email         String    @unique
+  fullName      String    @map("full_name")
+  password      String?
+  role          UserRole  @default(USER)
+  ownedProjects Project[] @relation("project_owner")
+  uploads       UploadMetadata[]
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Project {
+  id                String               @id @default(uuid()) @db.Uuid
+  name              String
+  description       String?
+  ownerId           String?              @db.Uuid @map("owner_id")
+  owner             User?                @relation("project_owner", fields: [ownerId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  modules           Module[]
+  requirements      Requirement[]
+  testCases         TestCase[]
+  testExecutionLogs TestExecutionReport[]
+  bugs              Bug[]
+  codeCoverages     CodeCoverage[]
+  metricResults     MetricResult[]
+  aiAnalysisResults AiAnalysisResult[]
+  uploadMetadata     UploadMetadata[]
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  @@index([ownerId], map: "idx_projects_owner_id")
+  @@map("projects")
+}
+
+model Module {
+  id                   String                @id @default(uuid()) @db.Uuid
+  projectId            String                @db.Uuid @map("project_id")
+  name                 String
+  description          String?
+  project              Project               @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  requirements         Requirement[]
+  testCases            TestCase[]
+  testExecutionReports TestExecutionReport[]
+  bugs                 Bug[]
+  codeCoverages        CodeCoverage[]
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  @@unique([projectId, name], map: "uq_modules_project_id_name")
+  @@index([projectId], map: "idx_modules_project_id")
+  @@map("modules")
+}
+
+model Requirement {
+  id              String     @id @default(uuid()) @db.Uuid
+  projectId       String     @db.Uuid @map("project_id")
+  moduleId        String?    @db.Uuid @map("module_id")
+  requirementCode String     @map("requirement_code")
+  title           String
+  description     String?
+  priority        String?
+  project         Project    @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  module          Module?    @relation(fields: [moduleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  testCases       TestCase[]
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  @@unique([projectId, requirementCode], map: "uq_requirements_project_id_requirement_code")
+  @@index([projectId], map: "idx_requirements_project_id")
+  @@index([moduleId], map: "idx_requirements_module_id")
+  @@map("requirements")
+}
+
+model TestCase {
+  id                   String                @id @default(uuid()) @db.Uuid
+  projectId            String                @db.Uuid @map("project_id")
+  moduleId             String?               @db.Uuid @map("module_id")
+  requirementId        String?               @db.Uuid @map("requirement_id")
+  testCaseCode         String                @map("test_case_code")
+  title                String
+  priority             String?
+  status               String?
+  project              Project               @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  module               Module?               @relation(fields: [moduleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  requirement          Requirement?          @relation(fields: [requirementId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  testExecutionReports TestExecutionReport[]
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  @@unique([projectId, testCaseCode], map: "uq_test_cases_project_id_test_case_code")
+  @@index([projectId], map: "idx_test_cases_project_id")
+  @@index([moduleId], map: "idx_test_cases_module_id")
+  @@index([requirementId], map: "idx_test_cases_requirement_id")
+  @@map("test_cases")
+}
+
+model TestExecutionReport {
+  id            String              @id @default(uuid()) @db.Uuid
+  projectId     String              @db.Uuid @map("project_id")
+  moduleId      String?             @db.Uuid @map("module_id")
+  testCaseId    String?             @db.Uuid @map("test_case_id")
+  testCaseCode  String              @map("test_case_code")
+  executionDate DateTime?           @map("execution_date")
+  result        TestExecutionResult
+  executedBy    String?             @map("executed_by")
+  project       Project             @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  module        Module?             @relation(fields: [moduleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  testCase      TestCase?           @relation(fields: [testCaseId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  @@index([projectId], map: "idx_test_execution_reports_project_id")
+  @@index([moduleId], map: "idx_test_execution_reports_module_id")
+  @@index([testCaseId], map: "idx_test_execution_reports_test_case_id")
+  @@map("test_execution_reports")
+}
+
+model Bug {
+  id                  String    @id @default(uuid()) @db.Uuid
+  projectId           String    @db.Uuid @map("project_id")
+  moduleId            String?   @db.Uuid @map("module_id")
+  bugCode             String    @map("bug_code")
+  title               String
+  severity            String?
+  status              String?
+  foundPhase          String?   @map("found_phase")
+  escapedToProduction Boolean   @default(false) @map("escaped_to_production")
+  project             Project   @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  module              Module?   @relation(fields: [moduleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  @@unique([projectId, bugCode], map: "uq_bugs_project_id_bug_code")
+  @@index([projectId], map: "idx_bugs_project_id")
+  @@index([moduleId], map: "idx_bugs_module_id")
+  @@map("bugs")
+}
+
+model CodeCoverage {
+  id                String    @id @default(uuid()) @db.Uuid
+  projectId         String    @db.Uuid @map("project_id")
+  moduleId          String    @db.Uuid @map("module_id")
+  statementCoverage Float?    @map("statement_coverage")
+  branchCoverage    Float?    @map("branch_coverage")
+  functionCoverage  Float?    @map("function_coverage")
+  lineCoverage      Float?    @map("line_coverage")
+  project           Project   @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  module            Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId], map: "idx_code_coverages_project_id")
+  @@index([moduleId], map: "idx_code_coverages_module_id")
+  @@map("code_coverages")
+}
+
+model MetricResult {
+  id                        String    @id @default(uuid()) @db.Uuid
+  projectId                 String    @db.Uuid @map("project_id")
+  testCaseExecutionRate     Float?    @map("test_case_execution_rate")
+  testPassRate              Float?    @map("test_pass_rate")
+  testFailRate              Float?    @map("test_fail_rate")
+  defectDetectionPercentage Float?    @map("defect_detection_percentage")
+  defectLeakageRate         Float?    @map("defect_leakage_rate")
+  requirementCoverage       Float?    @map("requirement_coverage")
+  codeCoverage              Float?    @map("code_coverage")
+  testCaseCoverage          Float?    @map("test_case_coverage")
+  project                   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId], map: "idx_metric_results_project_id")
+  @@map("metric_results")
+}
+
+model AiAnalysisResult {
+  id                 String    @id @default(uuid()) @db.Uuid
+  projectId          String    @db.Uuid @map("project_id")
+  summary            String?
+  riskAreas          Json?     @map("risk_areas")
+  weakTestAreas      Json?     @map("weak_test_areas")
+  suggestedTestCases Json?     @map("suggested_test_cases")
+  project            Project   @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId], map: "idx_ai_analysis_results_project_id")
+  @@map("ai_analysis_results")
+}
+
+model UploadMetadata {
+  id             String         @id @default(uuid()) @db.Uuid
+  projectId      String         @db.Uuid @map("project_id")
+  dataType       UploadDataType @map("data_type")
+  fileName       String         @map("file_name")
+  mimeType       String?        @map("mime_type")
+  fileSize       Int            @map("file_size")
+  totalRows      Int            @map("total_rows")
+  importedRows   Int            @map("imported_rows")
+  warningCount   Int            @default(0) @map("warning_count")
+  uploadedById   String?        @db.Uuid @map("uploaded_by_id")
+  project        Project        @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  uploadedBy     User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  @@index([projectId], map: "idx_upload_metadata_project_id")
+  @@index([uploadedById], map: "idx_upload_metadata_uploaded_by_id")
+  @@map("upload_metadata")
+}

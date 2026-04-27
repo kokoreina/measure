@@ -1,0 +1,4 @@
+bugCode,title,moduleName,severity,status,foundPhase,escapedToProduction
+BUG-001,Đăng nhập thất bại với tài khoản hợp lệ,Xác thực,HIGH,OPEN,TESTING,false
+BUG-002,Thanh toán bị hết thời gian chờ,Thanh toán,HIGH,OPEN,PRODUCTION,true
+BUG-003,Kết quả tìm kiếm không chính xác,Sản phẩm,MEDIUM,CLOSED,TESTING,false

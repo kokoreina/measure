@@ -1,0 +1,3 @@
+- Invalid CSV → return 400
+- Missing fields → warning
+- Empty data → return empty metrics

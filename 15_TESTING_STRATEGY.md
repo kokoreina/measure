@@ -1,0 +1,3 @@
+- Test API bằng Postman
+- Test UI manual
+- Test CSV upload edge cases
